@@ -2,11 +2,23 @@ import cors from 'cors';
 import express, { Express } from 'express';
 
 import { AuthController } from './interfaces/controllers/AuthController';
+import { CourseController } from './interfaces/controllers/CourseController';
+import { EnrollmentController } from './interfaces/controllers/EnrollmentController';
+
 import { createAuthRoutes } from './interfaces/routes/auth.routes';
+import { createCourseRoutes } from './interfaces/routes/course.routes';
+import { createEnrollmentRoutes } from './interfaces/routes/enrollment.routes';
+
 import { errorHandler } from './interfaces/middleware/errorHandler';
 
+interface AppDependencies {
+  authController?: AuthController;
+  courseController?: CourseController;
+  enrollmentController?: EnrollmentController;
+}
+
 export const createApp = (
-  authController?: AuthController
+  dependencies: AppDependencies = {}
 ): Express => {
   const app = express();
 
@@ -23,8 +35,27 @@ export const createApp = (
   });
 
   // Authentication routes
-  if (authController) {
-    app.use('/api/auth', createAuthRoutes(authController));
+  if (dependencies.authController) {
+    app.use(
+      '/api/auth',
+      createAuthRoutes(dependencies.authController)
+    );
+  }
+
+  // Course routes
+  if (dependencies.courseController) {
+    app.use(
+      '/api/courses',
+      createCourseRoutes(dependencies.courseController)
+    );
+  }
+
+  // Enrollment routes
+  if (dependencies.enrollmentController) {
+    app.use(
+      '/api/enrollments',
+      createEnrollmentRoutes(dependencies.enrollmentController)
+    );
   }
 
   // Global error handler

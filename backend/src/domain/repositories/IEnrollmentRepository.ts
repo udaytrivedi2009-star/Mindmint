@@ -1,16 +1,26 @@
-import { User, Role } from '../entities/User';
+import { Enrollment } from '../entities/Enrollment';
 
-export interface CreateUserData {
-  name: string;
-  email: string;
-  passwordHash: string;
-  role: Role;
+export interface CreateEnrollmentData {
+  studentId: string;
+  courseId: string;
 }
 
-export interface IUserRepository {
-  findByEmail(email: string): Promise<User | null>;
+export interface IEnrollmentRepository {
+  create(data: CreateEnrollmentData): Promise<Enrollment>;
 
-  findById(id: string): Promise<User | null>;
+  findById(id: string): Promise<Enrollment | null>;
 
-  create(userData: CreateUserData): Promise<User>;
+  findByStudentAndCourse(
+    studentId: string,
+    courseId: string
+  ): Promise<Enrollment | null>;
+
+  findByStudent(studentId: string): Promise<Enrollment[]>;
+
+  findByCourse(courseId: string): Promise<Enrollment[]>;
+
+  updateStatus(
+    id: string,
+    status: 'active' | 'completed'
+  ): Promise<Enrollment | null>;
 }
