@@ -1,16 +1,36 @@
-import { Link, Route, Routes } from 'react-router-dom';
+import { LogOut } from 'lucide-react';
+import { Link, Route, Routes, useNavigate } from 'react-router-dom';
 import { MainLayout } from './components/layout';
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui';
+import { useAppDispatch, useAppSelector } from './hooks/redux';
 import { DesignSystemPage } from './pages/DesignSystemPage';
 import { HomePage } from './pages/HomePage';
+import { LoginPage } from './pages/LoginPage';
+import { RegisterPage } from './pages/RegisterPage';
+import { logout } from './store/authSlice';
 
 interface PlaceholderPageProps {
   badge: string;
   title: string;
   description: string;
+  showSessionSummary?: boolean;
 }
 
-function PlaceholderPage({ badge, title, description }: PlaceholderPageProps) {
+function PlaceholderPage({
+  badge,
+  title,
+  description,
+  showSessionSummary = false,
+}: PlaceholderPageProps) {
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+  const { user, isPreviewSession } = useAppSelector((state) => state.auth);
+
+  const handleSignOut = () => {
+    dispatch(logout());
+    navigate('/login');
+  };
+
   return (
     <Card variant="surface" padding="lg" className="max-w-2xl mx-auto">
       <CardHeader divided>
@@ -21,6 +41,29 @@ function PlaceholderPage({ badge, title, description }: PlaceholderPageProps) {
         <CardDescription className="text-ink-charcoal-muted">{description}</CardDescription>
       </CardHeader>
       <CardContent>
+        {showSessionSummary && user ? (
+          <div className="rounded-lg border border-parchment-border bg-warm-parchment/70 p-4 space-y-2 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="font-serif text-lg font-semibold text-deep-library-green">
+                {user.fullName}
+              </span>
+              <div className="flex items-center gap-2">
+                <Badge variant={user.role === 'instructor' ? 'burgundy' : 'green'}>
+                  {user.role === 'instructor' ? 'Instructor' : 'Student'}
+                </Badge>
+                <Badge variant="outline" mono>
+                  {user.scholarId}
+                </Badge>
+              </div>
+            </div>
+            <p className="text-xs text-ink-charcoal-muted">
+              {user.email}
+              {user.studyTrack ? ` · ${user.studyTrack}` : ''}
+              {isPreviewSession ? ' · Local preview session' : ''}
+            </p>
+          </div>
+        ) : null}
+
         <div className="flex flex-wrap gap-3 pt-2">
           <Link to="/">
             <Button variant="primary">Return Home</Button>
@@ -28,6 +71,19 @@ function PlaceholderPage({ badge, title, description }: PlaceholderPageProps) {
           <Link to="/ui-kit">
             <Button variant="outline">View UI Component Kit</Button>
           </Link>
+          {showSessionSummary && user ? (
+            <Button
+              variant="danger-outline"
+              leftIcon={<LogOut className="h-4 w-4" />}
+              onClick={handleSignOut}
+            >
+              Sign Out
+            </Button>
+          ) : (
+            <Link to="/login">
+              <Button variant="secondary">Sign In</Button>
+            </Link>
+          )}
         </div>
       </CardContent>
     </Card>
@@ -37,6 +93,10 @@ function PlaceholderPage({ badge, title, description }: PlaceholderPageProps) {
 export function App() {
   return (
     <Routes>
+      {/* Auth Pages with dedicated Deep Library Green canvas */}
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+
       {/* Full-bleed hero landing route sharing Navbar & Footer */}
       <Route element={<MainLayout maxWidth="full" />}>
         <Route path="/" element={<HomePage />} />
@@ -66,32 +126,13 @@ export function App() {
           }
         />
         <Route
-          path="/login"
-          element={
-            <PlaceholderPage
-              badge="MEMBER ACCESS"
-              title="Scholar Sign In"
-              description="Borrower authentication and role-based portal redirection will connect here."
-            />
-          }
-        />
-        <Route
-          path="/register"
-          element={
-            <PlaceholderPage
-              badge="NEW BORROWER CARD"
-              title="Create Your Library Card"
-              description="Student registration and primary study track onboarding will live here."
-            />
-          }
-        />
-        <Route
           path="/student"
           element={
             <PlaceholderPage
               badge="STUDENT PORTAL"
               title="Scholar Reading Desk"
               description="Personal bookshelf, reading streaks, due slips, and lesson reading room portal."
+              showSessionSummary
             />
           }
         />
@@ -100,8 +141,9 @@ export function App() {
           element={
             <PlaceholderPage
               badge="ADMIN AUTHORITY"
-              title="Library Administration"
+              title="Instructor & Library Administration"
               description="Student directory, course curriculum builder, examination desk, and certificate registry."
+              showSessionSummary
             />
           }
         />
