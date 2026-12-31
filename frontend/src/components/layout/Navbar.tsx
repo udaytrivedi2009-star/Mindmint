@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, Menu, X } from 'lucide-react';
+import { ArrowRight, LogOut, Menu, X } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { useAppDispatch, useAppSelector } from '../../hooks/redux';
+import { getDefaultPortalForRole, ROUTES } from '../../routes/paths';
+import { logout } from '../../store/authSlice';
+import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { cn } from '../ui/cn';
 import { BrandLogo } from './BrandLogo';
@@ -24,10 +28,11 @@ export interface NavbarProps {
 
 /**
  * Sticky 72px Mindmint public navigation bar in Deep Library Green with
- * Antique Brass Gold active indicators and an Escape-dismissible mobile menu.
+ * Antique Brass Gold active indicators, auth-aware portal shortcuts, and an
+ * Escape-dismissible mobile menu.
  */
 export function Navbar({
-  navItems = DEFAULT_PUBLIC_NAV_ITEMS,
+  navItems,
   brandSubtitle = 'Learn · Practice · Grow',
   ctaLabel = 'Start Learning',
   ctaTo = '/courses',
@@ -39,9 +44,26 @@ export function Navbar({
   const headerRef = useRef<HTMLElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
+  const { user } = useAppSelector((state) => state.auth);
 
   // Derive open state from current pathname so route changes close the drawer without an effect
   const mobileOpen = openedPath === location.pathname;
+
+  const effectiveNavItems: NavItem[] =
+    navItems ??
+    (user
+      ? [
+          { label: 'Home', to: ROUTES.home, end: true },
+          { label: 'Explore Courses', to: ROUTES.courses },
+          { label: 'UI Kit', to: ROUTES.uiKit },
+          {
+            label: user.role === 'instructor' ? 'Admin Portal' : 'Student Portal',
+            to: getDefaultPortalForRole(user.role),
+          },
+          { label: 'Profile', to: ROUTES.profile },
+        ]
+      : DEFAULT_PUBLIC_NAV_ITEMS);
 
   // Dismiss mobile menu on Escape key or outside click
   useEffect(() => {
@@ -80,6 +102,60 @@ export function Navbar({
     navigate(ctaTo);
   };
 
+  const handleSignOut = () => {
+    setOpenedPath(null);
+    dispatch(logout());
+    navigate(ROUTES.login);
+  };
+
+  const renderRightControl = (fullWidth = false) => {
+    if (rightSlot) return rightSlot;
+
+    if (user) {
+      return (
+        <div
+          className={cn(
+            'flex items-center gap-2.5',
+            fullWidth && 'justify-between',
+          )}
+        >
+          <Badge
+            variant={user.role === 'instructor' ? 'burgundy' : 'brass'}
+            size="md"
+            className={cn(
+              user.role === 'student' &&
+                'bg-espresso-brown text-antique-brass-gold-light border-antique-brass-gold/40',
+            )}
+          >
+            {user.role === 'instructor' ? 'Instructor' : 'Student'}
+          </Badge>
+          <Button
+            variant="espresso"
+            size="sm"
+            onClick={handleSignOut}
+            leftIcon={<LogOut className="h-3.5 w-3.5" />}
+            className="focus-visible:ring-offset-deep-library-green"
+          >
+            Sign Out
+          </Button>
+        </div>
+      );
+    }
+
+    return (
+      <Button
+        variant="primary"
+        size={fullWidth ? 'md' : 'sm'}
+        fullWidth={fullWidth}
+        onClick={handleCta}
+        rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+        className="focus-visible:ring-offset-deep-library-green"
+      >
+        {ctaLabel}
+      </Button>
+    );
+  };
+
   return (
     <header
       ref={headerRef}
@@ -93,7 +169,7 @@ export function Navbar({
 
         {/* Desktop Navigation */}
         <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-1.5">
-          {navItems.map((item) => (
+          {effectiveNavItems.map((item) => (
             <NavLink
               key={item.to}
               to={item.to}
@@ -123,17 +199,7 @@ export function Navbar({
           ))}
 
           <div className="ml-3 pl-3 border-l border-antique-brass-gold/25">
-            {rightSlot ?? (
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={handleCta}
-                rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
-                className="focus-visible:ring-offset-deep-library-green"
-              >
-                {ctaLabel}
-              </Button>
-            )}
+            {renderRightControl(false)}
           </div>
         </nav>
 
@@ -162,7 +228,7 @@ export function Navbar({
           className="md:hidden bg-library-pattern border-b border-antique-brass-gold/35 shadow-library-dark"
         >
           <div className="mx-auto max-w-6xl space-y-1.5 px-4 py-4">
-            {navItems.map((item) => (
+            {effectiveNavItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -182,18 +248,7 @@ export function Navbar({
             ))}
 
             <div className="pt-3 mt-2 border-t border-antique-brass-gold/20">
-              {rightSlot ?? (
-                <Button
-                  variant="primary"
-                  size="md"
-                  fullWidth
-                  onClick={handleCta}
-                  rightIcon={<ArrowRight className="h-4 w-4" />}
-                  className="focus-visible:ring-offset-deep-library-green"
-                >
-                  {ctaLabel}
-                </Button>
-              )}
+              {renderRightControl(true)}
             </div>
           </div>
         </nav>

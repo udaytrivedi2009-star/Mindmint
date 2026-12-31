@@ -1,4 +1,4 @@
-import { LogOut } from 'lucide-react';
+import { LogOut, ShieldCheck } from 'lucide-react';
 import { Link, Route, Routes, useNavigate } from 'react-router-dom';
 import { MainLayout } from './components/layout';
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui';
@@ -7,39 +7,52 @@ import { DesignSystemPage } from './pages/DesignSystemPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { UnauthorizedPage } from './pages/UnauthorizedPage';
+import { ProtectedRoute, PublicOnlyRoute, RoleGuard, ROUTES } from './routes';
 import { logout } from './store/authSlice';
 
-interface PlaceholderPageProps {
+interface PortalPageProps {
   badge: string;
   title: string;
   description: string;
   showSessionSummary?: boolean;
+  guardLabel?: string;
 }
 
-function PlaceholderPage({
+function PortalViewPage({
   badge,
   title,
   description,
   showSessionSummary = false,
-}: PlaceholderPageProps) {
+  guardLabel,
+}: PortalPageProps) {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const { user, isPreviewSession } = useAppSelector((state) => state.auth);
 
   const handleSignOut = () => {
     dispatch(logout());
-    navigate('/login');
+    navigate(ROUTES.login);
   };
 
   return (
     <Card variant="surface" padding="lg" className="max-w-2xl mx-auto">
       <CardHeader divided>
-        <Badge variant="brass" mono className="w-fit">
-          {badge}
-        </Badge>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Badge variant="brass" mono className="w-fit">
+            {badge}
+          </Badge>
+          {guardLabel ? (
+            <Badge variant="green" className="w-fit">
+              <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+              {guardLabel}
+            </Badge>
+          ) : null}
+        </div>
         <CardTitle className="text-3xl text-deep-library-green">{title}</CardTitle>
         <CardDescription className="text-ink-charcoal-muted">{description}</CardDescription>
       </CardHeader>
+
       <CardContent>
         {showSessionSummary && user ? (
           <div className="rounded-lg border border-parchment-border bg-warm-parchment/70 p-4 space-y-2 text-sm">
@@ -64,11 +77,41 @@ function PlaceholderPage({
           </div>
         ) : null}
 
+        {showSessionSummary ? (
+          <div className="rounded-lg border border-parchment-border/80 bg-surface-container-warm p-3.5 space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-ink-charcoal-subtle">
+              Route Guard Shortcuts
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <Link to={ROUTES.studentDashboard}>
+                <Button variant="outline" size="sm">
+                  Student Desk
+                </Button>
+              </Link>
+              <Link to={ROUTES.studentShelf}>
+                <Button variant="outline" size="sm">
+                  My Shelf
+                </Button>
+              </Link>
+              <Link to={ROUTES.adminDashboard}>
+                <Button variant="outline" size="sm">
+                  Admin Portal
+                </Button>
+              </Link>
+              <Link to={ROUTES.profile}>
+                <Button variant="outline" size="sm">
+                  Profile
+                </Button>
+              </Link>
+            </div>
+          </div>
+        ) : null}
+
         <div className="flex flex-wrap gap-3 pt-2">
-          <Link to="/">
+          <Link to={ROUTES.home}>
             <Button variant="primary">Return Home</Button>
           </Link>
-          <Link to="/ui-kit">
+          <Link to={ROUTES.uiKit}>
             <Button variant="outline">View UI Component Kit</Button>
           </Link>
           {showSessionSummary && user ? (
@@ -80,7 +123,7 @@ function PlaceholderPage({
               Sign Out
             </Button>
           ) : (
-            <Link to="/login">
+            <Link to={ROUTES.login}>
               <Button variant="secondary">Sign In</Button>
             </Link>
           )}
@@ -93,22 +136,24 @@ function PlaceholderPage({
 export function App() {
   return (
     <Routes>
-      {/* Auth Pages with dedicated Deep Library Green canvas */}
-      <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-
-      {/* Full-bleed hero landing route sharing Navbar & Footer */}
-      <Route element={<MainLayout maxWidth="full" />}>
-        <Route path="/" element={<HomePage />} />
+      {/* Guest-only Auth Pages (redirect signed-in users to their authorized portal) */}
+      <Route element={<PublicOnlyRoute />}>
+        <Route path={ROUTES.login} element={<LoginPage />} />
+        <Route path={ROUTES.register} element={<RegisterPage />} />
       </Route>
 
-      {/* Contained Warm Parchment pages inside MainLayout */}
+      {/* Public Landing Route */}
+      <Route element={<MainLayout maxWidth="full" />}>
+        <Route path={ROUTES.home} element={<HomePage />} />
+      </Route>
+
+      {/* Public & Guarded Contained Pages inside MainLayout */}
       <Route element={<MainLayout maxWidth="contained" />}>
-        <Route path="/ui-kit" element={<DesignSystemPage />} />
+        <Route path={ROUTES.uiKit} element={<DesignSystemPage />} />
         <Route
-          path="/courses"
+          path={ROUTES.courses}
           element={
-            <PlaceholderPage
+            <PortalViewPage
               badge="CATALOGUE"
               title="Explore Library Volumes"
               description="Curated academic courses across Software Engineering, Computer Science, Design Craft, and Artificial Intelligence will live here."
@@ -116,9 +161,9 @@ export function App() {
           }
         />
         <Route
-          path="/about"
+          path={ROUTES.about}
           element={
-            <PlaceholderPage
+            <PortalViewPage
               badge="ABOUT MINDMINT"
               title="The Digital Academic Library"
               description="Designed as a calm, structured study hall for deep focus, chapter-by-chapter annotation, and verifiable academic credentials."
@@ -126,41 +171,141 @@ export function App() {
           }
         />
         <Route
-          path="/student"
+          path={ROUTES.verify}
           element={
-            <PlaceholderPage
-              badge="STUDENT PORTAL"
-              title="Scholar Reading Desk"
-              description="Personal bookshelf, reading streaks, due slips, and lesson reading room portal."
-              showSessionSummary
-            />
-          }
-        />
-        <Route
-          path="/admin"
-          element={
-            <PlaceholderPage
-              badge="ADMIN AUTHORITY"
-              title="Instructor & Library Administration"
-              description="Student directory, course curriculum builder, examination desk, and certificate registry."
-              showSessionSummary
-            />
-          }
-        />
-        <Route
-          path="/verify"
-          element={
-            <PlaceholderPage
+            <PortalViewPage
               badge="CERTIFICATE REGISTRY"
               title="Verify Academic Certificate"
               description="Public verification desk for Mindmint parchment certificate identifiers."
             />
           }
         />
+        <Route path={ROUTES.unauthorized} element={<UnauthorizedPage />} />
+
+        {/* Authenticated Routes (accessible by both Student and Instructor) */}
+        <Route element={<ProtectedRoute />}>
+          <Route
+            path={ROUTES.profile}
+            element={
+              <PortalViewPage
+                badge="MEMBER PROFILE"
+                title="Profile & Preferences"
+                description="Manage your Mindmint borrower credentials, study preferences, and accessibility settings."
+                showSessionSummary
+                guardLabel="Protected Route"
+              />
+            }
+          />
+
+          {/* Student-Only Portal Routes */}
+          <Route element={<RoleGuard allowedRoles={['student']} />}>
+            <Route
+              path={ROUTES.studentDashboard}
+              element={
+                <PortalViewPage
+                  badge="STUDENT PORTAL"
+                  title="Scholar Reading Desk"
+                  description="Personal bookshelf, reading streaks, due slips, and lesson reading room portal."
+                  showSessionSummary
+                  guardLabel="Student Role Guard"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.studentShelf}
+              element={
+                <PortalViewPage
+                  badge="MY SHELF"
+                  title="Personal Bookshelf"
+                  description="Your enrolled academic volumes, chapter bookmarks, and margin notes."
+                  showSessionSummary
+                  guardLabel="Student Role Guard"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.studentQuizzes}
+              element={
+                <PortalViewPage
+                  badge="EXAMINATION DESK"
+                  title="Quizzes & Timed Examinations"
+                  description="Active chapter assessments, question navigator, and past review logs."
+                  showSessionSummary
+                  guardLabel="Student Role Guard"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.studentCertificates}
+              element={
+                <PortalViewPage
+                  badge="CERTIFICATES"
+                  title="Certificate Gallery"
+                  description="Earned Mindmint parchment diplomas and upcoming course completions."
+                  showSessionSummary
+                  guardLabel="Student Role Guard"
+                />
+              }
+            />
+          </Route>
+
+          {/* Instructor / Admin-Only Portal Routes */}
+          <Route element={<RoleGuard allowedRoles={['instructor']} />}>
+            <Route
+              path={ROUTES.adminDashboard}
+              element={
+                <PortalViewPage
+                  badge="ADMIN AUTHORITY"
+                  title="Instructor & Library Administration"
+                  description="Student directory, course curriculum builder, examination desk, and certificate registry."
+                  showSessionSummary
+                  guardLabel="Instructor Role Guard"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.adminCourses}
+              element={
+                <PortalViewPage
+                  badge="LESSON STUDIO"
+                  title="Course & Lesson Studio"
+                  description="Author academic volumes, structure chapters, and publish downloadable materials."
+                  showSessionSummary
+                  guardLabel="Instructor Role Guard"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.adminStudents}
+              element={
+                <PortalViewPage
+                  badge="SCHOLAR DIRECTORY"
+                  title="Student Directory & Management"
+                  description="Review enrolled scholars, course progress, and account statuses."
+                  showSessionSummary
+                  guardLabel="Instructor Role Guard"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.adminCertificates}
+              element={
+                <PortalViewPage
+                  badge="CERTIFICATE REGISTRY"
+                  title="Certificate Registry & Templates"
+                  description="Issue, preview, and audit verified Mindmint completion certificates."
+                  showSessionSummary
+                  guardLabel="Instructor Role Guard"
+                />
+              }
+            />
+          </Route>
+        </Route>
+
         <Route
           path="*"
           element={
-            <PlaceholderPage
+            <PortalViewPage
               badge="404 · VOLUME NOT FOUND"
               title="This Shelf Is Empty"
               description="The library volume or route you requested could not be located."

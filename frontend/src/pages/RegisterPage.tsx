@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AlertCircle, Check } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button, Input, Select } from '../components/ui';
 import { cn } from '../components/ui/cn';
 import {
@@ -11,6 +11,7 @@ import {
   validateWithSchema,
 } from '../features/auth';
 import { useAppDispatch, useAppSelector } from '../hooks/redux';
+import { resolvePostAuthRedirect } from '../routes';
 import { clearAuthError, registerUser } from '../store/authSlice';
 import type { FieldErrors, UserRole } from '../types/auth';
 
@@ -38,7 +39,10 @@ const STUDY_TRACKS = [
 export function RegisterPage() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
   const { status, error: serverError } = useAppSelector((state) => state.auth);
+
+  const fromPath = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
 
   const [fullName, setFullName] = useState('');
   const [studyTrack, setStudyTrack] = useState('Computer Science');
@@ -106,7 +110,7 @@ export function RegisterPage() {
     setFieldErrors({});
     const action = await dispatch(registerUser(result.data));
     if (registerUser.fulfilled.match(action)) {
-      navigate(action.payload.user.role === 'instructor' ? '/admin' : '/student');
+      navigate(resolvePostAuthRedirect(fromPath, action.payload.user.role), { replace: true });
     }
   };
 

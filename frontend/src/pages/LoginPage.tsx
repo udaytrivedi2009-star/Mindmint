@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { AlertCircle, ArrowRight, BookOpen, Check, Info } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button, Input } from '../components/ui';
 import { cn } from '../components/ui/cn';
 import {
@@ -10,6 +10,7 @@ import {
   validateWithSchema,
 } from '../features/auth';
 import { useAppDispatch, useAppSelector } from '../hooks/redux';
+import { resolvePostAuthRedirect } from '../routes';
 import { clearAuthError, loginUser } from '../store/authSlice';
 import type { FieldErrors, UserRole } from '../types/auth';
 
@@ -22,11 +23,15 @@ type LoginField = 'email' | 'password' | 'role';
 export function LoginPage() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
   const { status, error: serverError } = useAppSelector((state) => state.auth);
+
+  const fromPath = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+  const initialRole: UserRole = fromPath?.startsWith('/admin') ? 'instructor' : 'student';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<UserRole>('student');
+  const [role, setRole] = useState<UserRole>(initialRole);
   const [rememberMe, setRememberMe] = useState(true);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<LoginField>>({});
   const [showResetHint, setShowResetHint] = useState(false);
@@ -71,7 +76,7 @@ export function LoginPage() {
     setFieldErrors({});
     const action = await dispatch(loginUser(result.data));
     if (loginUser.fulfilled.match(action)) {
-      navigate(action.payload.user.role === 'instructor' ? '/admin' : '/student');
+      navigate(resolvePostAuthRedirect(fromPath, action.payload.user.role), { replace: true });
     }
   };
 
@@ -96,6 +101,17 @@ export function LoginPage() {
             Sign in to open your reading shelf and resume study.
           </p>
         </div>
+
+        {/* Redirected Route Hint */}
+        {fromPath && !serverError ? (
+          <div className="flex items-start gap-2 rounded-lg border border-antique-brass-gold/45 bg-warm-parchment/80 px-3.5 py-2.5 text-xs text-deep-library-green">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-antique-brass-gold-hover" aria-hidden="true" />
+            <span>
+              Sign in to continue to{' '}
+              <code className="bg-surface-container text-ink-charcoal">{fromPath}</code>.
+            </span>
+          </div>
+        ) : null}
 
         {/* Server / Auth Error Banner */}
         {serverError ? (
