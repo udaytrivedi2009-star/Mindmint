@@ -9,9 +9,8 @@ import {
   RoleSelector,
   validateWithSchema,
 } from '../features/auth';
-import { useAppDispatch, useAppSelector } from '../hooks/redux';
+import { useAuth } from '../hooks/useAuth';
 import { resolvePostAuthRedirect } from '../routes';
-import { clearAuthError, loginUser } from '../store/authSlice';
 import type { FieldErrors, UserRole } from '../types/auth';
 
 type LoginField = 'email' | 'password' | 'role';
@@ -21,10 +20,16 @@ type LoginField = 'email' | 'password' | 'role';
  * field-level Zod validation, password visibility toggle, and portal links.
  */
 export function LoginPage() {
-  const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const { status, error: serverError } = useAppSelector((state) => state.auth);
+  const {
+    login,
+    isLoading,
+    error: serverError,
+    sessionNotice,
+    clearError,
+    clearSessionNotice,
+  } = useAuth();
 
   const fromPath = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
   const initialRole: UserRole = fromPath?.startsWith('/admin') ? 'instructor' : 'student';
@@ -36,11 +41,9 @@ export function LoginPage() {
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<LoginField>>({});
   const [showResetHint, setShowResetHint] = useState(false);
 
-  const isLoading = status === 'loading';
-
   useEffect(() => {
-    dispatch(clearAuthError());
-  }, [dispatch]);
+    clearError();
+  }, [clearError]);
 
   const validateSingleField = (
     field: LoginField,
@@ -59,7 +62,8 @@ export function LoginPage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    dispatch(clearAuthError());
+    clearError();
+    clearSessionNotice();
 
     const result = validateWithSchema(loginSchema, {
       email,
@@ -74,9 +78,11 @@ export function LoginPage() {
     }
 
     setFieldErrors({});
-    const action = await dispatch(loginUser(result.data));
-    if (loginUser.fulfilled.match(action)) {
-      navigate(resolvePostAuthRedirect(fromPath, action.payload.user.role), { replace: true });
+    try {
+      const response = await login(result.data);
+      navigate(resolvePostAuthRedirect(fromPath, response.user.role), { replace: true });
+    } catch {
+      // Error state is managed by AuthContext / authSlice
     }
   };
 
@@ -102,8 +108,19 @@ export function LoginPage() {
           </p>
         </div>
 
+        {/* Session Expired / Unauthorized Notice */}
+        {sessionNotice && !serverError ? (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-lg border border-muted-burgundy/40 bg-[#FBF3F4] px-3.5 py-2.5 text-xs font-medium text-muted-burgundy"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{sessionNotice}</span>
+          </div>
+        ) : null}
+
         {/* Redirected Route Hint */}
-        {fromPath && !serverError ? (
+        {fromPath && !serverError && !sessionNotice ? (
           <div className="flex items-start gap-2 rounded-lg border border-antique-brass-gold/45 bg-warm-parchment/80 px-3.5 py-2.5 text-xs text-deep-library-green">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-antique-brass-gold-hover" aria-hidden="true" />
             <span>

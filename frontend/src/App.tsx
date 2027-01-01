@@ -2,14 +2,14 @@ import { LogOut, ShieldCheck } from 'lucide-react';
 import { Link, Route, Routes, useNavigate } from 'react-router-dom';
 import { MainLayout } from './components/layout';
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui';
-import { useAppDispatch, useAppSelector } from './hooks/redux';
+import { AuthSessionCard } from './features/auth';
+import { useAuth } from './hooks/useAuth';
 import { DesignSystemPage } from './pages/DesignSystemPage';
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
 import { ProtectedRoute, PublicOnlyRoute, RoleGuard, ROUTES } from './routes';
-import { logout } from './store/authSlice';
 
 interface PortalPageProps {
   badge: string;
@@ -26,12 +26,11 @@ function PortalViewPage({
   showSessionSummary = false,
   guardLabel,
 }: PortalPageProps) {
-  const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { user, isPreviewSession } = useAppSelector((state) => state.auth);
+  const { user, logout } = useAuth();
 
   const handleSignOut = () => {
-    dispatch(logout());
+    logout();
     navigate(ROUTES.login);
   };
 
@@ -54,28 +53,7 @@ function PortalViewPage({
       </CardHeader>
 
       <CardContent>
-        {showSessionSummary && user ? (
-          <div className="rounded-lg border border-parchment-border bg-warm-parchment/70 p-4 space-y-2 text-sm">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-serif text-lg font-semibold text-deep-library-green">
-                {user.fullName}
-              </span>
-              <div className="flex items-center gap-2">
-                <Badge variant={user.role === 'instructor' ? 'burgundy' : 'green'}>
-                  {user.role === 'instructor' ? 'Instructor' : 'Student'}
-                </Badge>
-                <Badge variant="outline" mono>
-                  {user.scholarId}
-                </Badge>
-              </div>
-            </div>
-            <p className="text-xs text-ink-charcoal-muted">
-              {user.email}
-              {user.studyTrack ? ` · ${user.studyTrack}` : ''}
-              {isPreviewSession ? ' · Local preview session' : ''}
-            </p>
-          </div>
-        ) : null}
+        {showSessionSummary ? <AuthSessionCard /> : null}
 
         {showSessionSummary ? (
           <div className="rounded-lg border border-parchment-border/80 bg-surface-container-warm p-3.5 space-y-2">

@@ -1,6 +1,8 @@
 export { AuthLayout } from './components/AuthLayout';
 export type { AuthLayoutProps } from './components/AuthLayout';
 
+export { AuthSessionCard } from './components/AuthSessionCard';
+
 export { RoleSelector } from './components/RoleSelector';
 export type { RoleSelectorProps } from './components/RoleSelector';
 
@@ -18,4 +20,3 @@ export type {
   PasswordStrengthInfo,
   RegisterFormValues,
 } from './schemas/authSchemas';
-

@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowRight, LogOut, Menu, X } from 'lucide-react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { useAppDispatch, useAppSelector } from '../../hooks/redux';
+import { useAuth } from '../../hooks/useAuth';
 import { getDefaultPortalForRole, ROUTES } from '../../routes/paths';
-import { logout } from '../../store/authSlice';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
 import { cn } from '../ui/cn';
@@ -44,8 +43,7 @@ export function Navbar({
   const headerRef = useRef<HTMLElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
-  const dispatch = useAppDispatch();
-  const { user } = useAppSelector((state) => state.auth);
+  const { user, logout } = useAuth();
 
   // Derive open state from current pathname so route changes close the drawer without an effect
   const mobileOpen = openedPath === location.pathname;
@@ -104,7 +102,7 @@ export function Navbar({
 
   const handleSignOut = () => {
     setOpenedPath(null);
-    dispatch(logout());
+    logout();
     navigate(ROUTES.login);
   };
 

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useAppSelector } from '../hooks/redux';
+import { useAuth } from '../hooks/useAuth';
 import { resolvePostAuthRedirect } from './paths';
 
 export interface PublicOnlyRouteProps {
@@ -18,9 +18,9 @@ interface LocationState {
  */
 export function PublicOnlyRoute({ children }: PublicOnlyRouteProps) {
   const location = useLocation();
-  const { user, token } = useAppSelector((state) => state.auth);
+  const { isAuthenticated, user } = useAuth();
 
-  if (user && token) {
+  if (isAuthenticated && user) {
     const state = location.state as LocationState | null;
     const destination = resolvePostAuthRedirect(state?.from?.pathname, user.role);
     return <Navigate to={destination} replace />;
@@ -28,4 +28,3 @@ export function PublicOnlyRoute({ children }: PublicOnlyRouteProps) {
 
   return children ? <>{children}</> : <Outlet />;
 }
-

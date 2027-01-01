@@ -10,9 +10,8 @@ import {
   CardHeader,
   CardTitle,
 } from '../components/ui';
-import { useAppDispatch, useAppSelector } from '../hooks/redux';
+import { useAuth } from '../hooks/useAuth';
 import { getDefaultPortalForRole, ROUTES } from '../routes/paths';
-import { logout } from '../store/authSlice';
 import type { UserRole } from '../types/auth';
 
 export interface UnauthorizedPageProps {
@@ -33,15 +32,14 @@ export function UnauthorizedPage({
   requiredRoles = ['instructor'],
   attemptedPath,
 }: UnauthorizedPageProps) {
-  const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const { user } = useAppSelector((state) => state.auth);
+  const { user, logout } = useAuth();
 
   const defaultPortal = user ? getDefaultPortalForRole(user.role) : ROUTES.home;
   const portalLabel = user?.role === 'instructor' ? 'Go to Admin Portal' : 'Go to Student Portal';
 
   const handleSwitchAccount = () => {
-    dispatch(logout());
+    logout();
     navigate(ROUTES.login);
   };
 

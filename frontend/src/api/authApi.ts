@@ -1,6 +1,6 @@
 import axios from 'axios';
 import type { AuthResponse, AuthUser, LoginPayload, RegisterPayload, UserRole } from '../types/auth';
-import { apiClient } from './client';
+import { axiosInstance, extractApiErrorMessage } from './axiosInstance';
 
 function buildScholarId(role: UserRole): string {
   const prefix = role === 'instructor' ? 'INS' : 'STU';
@@ -45,23 +45,13 @@ function shouldFallbackToPreview(error: unknown): boolean {
   return !error.response || error.response.status === 404 || error.response.status === 501;
 }
 
-function extractApiErrorMessage(error: unknown, fallback: string): string {
-  if (axios.isAxiosError(error)) {
-    const data = error.response?.data as { message?: string; error?: string } | undefined;
-    if (data?.message) return data.message;
-    if (data?.error) return data.error;
-  }
-  if (error instanceof Error && error.message) return error.message;
-  return fallback;
-}
-
 /**
- * Authenticates an existing Mindmint scholar or instructor via `/auth/login`.
+ * Authenticates an existing Mindmint scholar or instructor via `POST /api/auth/login`.
  * Falls back to a local preview session when the backend auth route is not yet mounted.
  */
 export async function loginRequest(payload: LoginPayload): Promise<AuthResponse> {
   try {
-    const { data } = await apiClient.post<AuthResponse>('/auth/login', payload);
+    const { data } = await axiosInstance.post<AuthResponse>('/auth/login', payload);
     return data;
   } catch (error) {
     if (shouldFallbackToPreview(error)) {
@@ -76,12 +66,12 @@ export async function loginRequest(payload: LoginPayload): Promise<AuthResponse>
 }
 
 /**
- * Registers a new Mindmint Student or Instructor account via `/auth/register`.
+ * Registers a new Mindmint Student or Instructor account via `POST /api/auth/register`.
  * Falls back to a local preview session when the backend auth route is not yet mounted.
  */
 export async function registerRequest(payload: RegisterPayload): Promise<AuthResponse> {
   try {
-    const { data } = await apiClient.post<AuthResponse>('/auth/register', {
+    const { data } = await axiosInstance.post<AuthResponse>('/auth/register', {
       fullName: payload.fullName,
       email: payload.email,
       password: payload.password,
@@ -101,4 +91,3 @@ export async function registerRequest(payload: RegisterPayload): Promise<AuthRes
     throw new Error(extractApiErrorMessage(error, 'Unable to create your library card. Please try again.'));
   }
 }
-

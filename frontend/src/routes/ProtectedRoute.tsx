@@ -2,7 +2,7 @@ import { Loader2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
-import { useAppSelector } from '../hooks/redux';
+import { useAuth } from '../hooks/useAuth';
 import { ROUTES } from './paths';
 
 export interface ProtectedRouteProps {
@@ -21,9 +21,9 @@ export function ProtectedRoute({
   redirectTo = ROUTES.login,
 }: ProtectedRouteProps) {
   const location = useLocation();
-  const { user, token, status } = useAppSelector((state) => state.auth);
+  const { isAuthenticated, isLoading, user } = useAuth();
 
-  if (status === 'loading' && !user) {
+  if (isLoading && !user) {
     return (
       <div className="flex min-h-[50vh] items-center justify-center px-4 py-12">
         <Card variant="surface" padding="md" className="flex items-center gap-3">
@@ -36,10 +36,9 @@ export function ProtectedRoute({
     );
   }
 
-  if (!user || !token) {
+  if (!isAuthenticated) {
     return <Navigate to={redirectTo} replace state={{ from: location }} />;
   }
 
   return children ? <>{children}</> : <Outlet />;
 }
-

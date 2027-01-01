@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useAppSelector } from '../hooks/redux';
+import { useAuth } from '../hooks/useAuth';
 import { UnauthorizedPage } from '../pages/UnauthorizedPage';
 import type { UserRole } from '../types/auth';
 import { getDefaultPortalForRole, ROUTES } from './paths';
@@ -31,13 +31,13 @@ export function RoleGuard({
   redirectTo,
 }: RoleGuardProps) {
   const location = useLocation();
-  const { user, token } = useAppSelector((state) => state.auth);
+  const { isAuthenticated, user, hasRole } = useAuth();
 
-  if (!user || !token) {
+  if (!isAuthenticated || !user) {
     return <Navigate to={ROUTES.login} replace state={{ from: location }} />;
   }
 
-  if (!allowedRoles.includes(user.role)) {
+  if (!hasRole(allowedRoles)) {
     if (fallbackMode === 'redirect') {
       return <Navigate to={redirectTo ?? getDefaultPortalForRole(user.role)} replace />;
     }
@@ -47,4 +47,3 @@ export function RoleGuard({
 
   return children ? <>{children}</> : <Outlet />;
 }
-

@@ -10,9 +10,8 @@ import {
   RoleSelector,
   validateWithSchema,
 } from '../features/auth';
-import { useAppDispatch, useAppSelector } from '../hooks/redux';
+import { useAuth } from '../hooks/useAuth';
 import { resolvePostAuthRedirect } from '../routes';
-import { clearAuthError, registerUser } from '../store/authSlice';
 import type { FieldErrors, UserRole } from '../types/auth';
 
 type RegisterField =
@@ -37,10 +36,9 @@ const STUDY_TRACKS = [
  * field-level Zod validation, and a live 4-segment password strength meter.
  */
 export function RegisterPage() {
-  const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const location = useLocation();
-  const { status, error: serverError } = useAppSelector((state) => state.auth);
+  const { register, isLoading, error: serverError, clearError } = useAuth();
 
   const fromPath = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
 
@@ -53,11 +51,9 @@ export function RegisterPage() {
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors<RegisterField>>({});
 
-  const isLoading = status === 'loading';
-
   useEffect(() => {
-    dispatch(clearAuthError());
-  }, [dispatch]);
+    clearError();
+  }, [clearError]);
 
   const validateSingleField = (
     field: RegisterField,
@@ -90,7 +86,7 @@ export function RegisterPage() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    dispatch(clearAuthError());
+    clearError();
 
     const result = validateWithSchema(registerSchema, {
       fullName,
@@ -108,9 +104,11 @@ export function RegisterPage() {
     }
 
     setFieldErrors({});
-    const action = await dispatch(registerUser(result.data));
-    if (registerUser.fulfilled.match(action)) {
-      navigate(resolvePostAuthRedirect(fromPath, action.payload.user.role), { replace: true });
+    try {
+      const response = await register(result.data);
+      navigate(resolvePostAuthRedirect(fromPath, response.user.role), { replace: true });
+    } catch {
+      // Error state is managed by AuthContext / authSlice
     }
   };
 
