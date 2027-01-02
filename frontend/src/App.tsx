@@ -3,9 +3,12 @@ import { Link, Route, Routes, useNavigate } from 'react-router-dom';
 import { MainLayout } from './components/layout';
 import { Badge, Button, Card, CardContent, CardDescription, CardHeader, CardTitle } from './components/ui';
 import { AuthSessionCard } from './features/auth';
+import { AdminLayout } from './features/instructor';
 import { useAuth } from './hooks/useAuth';
 import { DesignSystemPage } from './pages/DesignSystemPage';
 import { HomePage } from './pages/HomePage';
+import { InstructorCoursesPage } from './pages/instructor/InstructorCoursesPage';
+import { InstructorDashboardPage } from './pages/instructor/InstructorDashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { UnauthorizedPage } from './pages/UnauthorizedPage';
@@ -125,7 +128,101 @@ export function App() {
         <Route path={ROUTES.home} element={<HomePage />} />
       </Route>
 
-      {/* Public & Guarded Contained Pages inside MainLayout */}
+      {/* Instructor / Admin Authority Portal Shell */}
+      <Route element={<ProtectedRoute />}>
+        <Route element={<RoleGuard allowedRoles={['instructor']} />}>
+          <Route element={<AdminLayout />}>
+            <Route path={ROUTES.adminDashboard} element={<InstructorDashboardPage />} />
+            <Route path={ROUTES.adminCourses} element={<InstructorCoursesPage />} />
+            <Route
+              path={ROUTES.adminStudents}
+              element={
+                <PortalViewPage
+                  badge="SCHOLAR DIRECTORY"
+                  title="Student Directory & Management"
+                  description="Review enrolled scholars, course progress, and account statuses."
+                  showSessionSummary
+                  guardLabel="Instructor Role Guard"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.adminLessons}
+              element={
+                <PortalViewPage
+                  badge="LESSON STUDIO"
+                  title="Lesson & Material Studio"
+                  description="Author chapters, structured reading lessons, and downloadable study materials."
+                  showSessionSummary
+                  guardLabel="Instructor Role Guard"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.adminQuizzes}
+              element={
+                <PortalViewPage
+                  badge="ASSESSMENT BUILDER"
+                  title="Quiz & Examination Builder"
+                  description="Create timed quizzes, passing thresholds, and question bank items."
+                  showSessionSummary
+                  guardLabel="Instructor Role Guard"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.adminAnalytics}
+              element={
+                <PortalViewPage
+                  badge="ANALYTICS"
+                  title="Results & Analytics"
+                  description="Cohort completion metrics and examination score distributions."
+                  showSessionSummary
+                  guardLabel="Instructor Role Guard"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.adminCertificates}
+              element={
+                <PortalViewPage
+                  badge="CERTIFICATE REGISTRY"
+                  title="Certificate Registry & Templates"
+                  description="Issue, preview, and audit verified Mindmint completion certificates."
+                  showSessionSummary
+                  guardLabel="Instructor Role Guard"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.adminAnnouncements}
+              element={
+                <PortalViewPage
+                  badge="ANNOUNCEMENTS"
+                  title="Library Announcements"
+                  description="Broadcast deadlines and study notices to active scholar cohorts."
+                  showSessionSummary
+                  guardLabel="Instructor Role Guard"
+                />
+              }
+            />
+            <Route
+              path={ROUTES.adminSettings}
+              element={
+                <PortalViewPage
+                  badge="GOVERNANCE"
+                  title="Admin Settings & Role Governance"
+                  description="Authority permissions, security audit logs, and token session controls."
+                  showSessionSummary
+                  guardLabel="Instructor Role Guard"
+                />
+              }
+            />
+          </Route>
+        </Route>
+      </Route>
+
+      {/* Public & Student Contained Pages inside MainLayout */}
       <Route element={<MainLayout maxWidth="contained" />}>
         <Route path={ROUTES.uiKit} element={<DesignSystemPage />} />
         <Route
@@ -222,58 +319,6 @@ export function App() {
                   description="Earned Mindmint parchment diplomas and upcoming course completions."
                   showSessionSummary
                   guardLabel="Student Role Guard"
-                />
-              }
-            />
-          </Route>
-
-          {/* Instructor / Admin-Only Portal Routes */}
-          <Route element={<RoleGuard allowedRoles={['instructor']} />}>
-            <Route
-              path={ROUTES.adminDashboard}
-              element={
-                <PortalViewPage
-                  badge="ADMIN AUTHORITY"
-                  title="Instructor & Library Administration"
-                  description="Student directory, course curriculum builder, examination desk, and certificate registry."
-                  showSessionSummary
-                  guardLabel="Instructor Role Guard"
-                />
-              }
-            />
-            <Route
-              path={ROUTES.adminCourses}
-              element={
-                <PortalViewPage
-                  badge="LESSON STUDIO"
-                  title="Course & Lesson Studio"
-                  description="Author academic volumes, structure chapters, and publish downloadable materials."
-                  showSessionSummary
-                  guardLabel="Instructor Role Guard"
-                />
-              }
-            />
-            <Route
-              path={ROUTES.adminStudents}
-              element={
-                <PortalViewPage
-                  badge="SCHOLAR DIRECTORY"
-                  title="Student Directory & Management"
-                  description="Review enrolled scholars, course progress, and account statuses."
-                  showSessionSummary
-                  guardLabel="Instructor Role Guard"
-                />
-              }
-            />
-            <Route
-              path={ROUTES.adminCertificates}
-              element={
-                <PortalViewPage
-                  badge="CERTIFICATE REGISTRY"
-                  title="Certificate Registry & Templates"
-                  description="Issue, preview, and audit verified Mindmint completion certificates."
-                  showSessionSummary
-                  guardLabel="Instructor Role Guard"
                 />
               }
             />

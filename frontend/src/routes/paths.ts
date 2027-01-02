@@ -19,9 +19,14 @@ export const ROUTES = {
 
   // Instructor / Admin Portal
   adminDashboard: '/admin',
-  adminCourses: '/admin/courses',
   adminStudents: '/admin/students',
+  adminCourses: '/admin/courses',
+  adminLessons: '/admin/lessons',
+  adminQuizzes: '/admin/quizzes',
+  adminAnalytics: '/admin/analytics',
   adminCertificates: '/admin/certificates',
+  adminAnnouncements: '/admin/announcements',
+  adminSettings: '/admin/settings',
 } as const;
 
 export function getDefaultPortalForRole(role: UserRole): string {
@@ -48,4 +53,3 @@ export function resolvePostAuthRedirect(fromPath: string | undefined, role: User
 
   return fromPath;
 }
-

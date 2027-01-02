@@ -30,5 +30,7 @@ export type {
 export { Badge } from './Badge';
 export type { BadgeProps, BadgeSize, BadgeVariant } from './Badge';
 
-export { cn } from './cn';
+export { EmptyState } from './EmptyState';
+export type { EmptyStateProps } from './EmptyState';
 
+export { cn } from './cn';
